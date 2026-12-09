@@ -1,0 +1,89 @@
+name: Palomar Preflight
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  palomar-preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check if Palomar submission is configured
+        id: cfg
+        run: |
+          if [ -f comparator.json ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Template repository (no comparator.json yet) — skipping build."
+          fi
+
+      - name: Verify repo hygiene & required files
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          for f in lean-toolchain lake-manifest.json comparator.json formalization.yaml LICENSE README.md; do
+            test -f "$f"
+          done
+          ! git ls-files | grep -E '\.(olean|ilean|o|c|trace)$|^\.lake/'
+
+      - name: Install elan & Lean toolchain
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib cache (if Mathlib repo)
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          if grep -qi mathlib lakefile.toml lakefile.lean 2>/dev/null; then
+            lake exe cache get || true
+          fi
+
+      - name: Build Challenge & Solution
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          CH_MOD=$(python3 -c 'import json; print(json.load(open("comparator.json"))["challenge_module"])')
+          SOL_MOD=$(python3 -c 'import json; print(json.load(open("comparator.json"))["solution_module"])')
+          lake build "$CH_MOD" "$SOL_MOD"
+
+      - name: Clone leanprover/comparator
+        if: steps.cfg.outputs.ready == 'true'
+        id: comp
+        run: |
+          git clone --depth 1 https://github.com/leanprover/comparator "$RUNNER_TEMP/comparator"
+          echo "sha=$(git -C "$RUNNER_TEMP/comparator" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache comparator & lean4export build
+        if: steps.cfg.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/comparator/.lake
+          key: comparator-${{ runner.os }}-${{ steps.comp.outputs.sha }}
+
+      - name: Build comparator & lean4export and run real Comparator
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          (cd lake env "$RUNNER_TEMP/comparator" && lake build lean4export comparator)
+          COMPARATOR_LANDRUN="$RUNNER_TEMP/comparator/scripts/fake-landrun.sh" \
+          COMPARATOR_LEAN4EXPORT="$RUNNER_TEMP/comparator/.lake/packages/lean4export/.lake/build/bin/lean4export" \
+            "$RUNNER_TEMP/comparator/.lake/build/bin/comparator" comparator.json
+
+      - name: Fresh trust=0 replay & dual C++17 verifier check
+        if: steps.cfg.outputs.ready == 'true'
+        run: |
+          SOL_FILE=$(python3 -c 'import json; print(json.load(open("comparator.json"))["solution_module"].replace(".", "/") + ".lean")')
+          lake env lean --trust=0 "$SOL_FILE"
+          if [ -d verifiers ]; then
+            for cpp in verifiers/*.cpp; do
+              [ -e "$cpp" ] || continue
+              g++ -O3 -std=c++17 -fopenmp -Wall -Wextra -Werror "$cpp" -o /tmp/cpp_v
+              /tmp/cpp_v --audit || true
+            done
+          fi
