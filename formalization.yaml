@@ -1,0 +1,125 @@
+version: "v0.4"
+project:
+  name: "relu-superposition-identifiability"
+  authors:
+    - "Yassir Essai"
+  responsible_maintainers:
+    - "Yassir Essai"
+  license: "MIT"
+  description: |
+    Four-theorem Lean formalization of an active-neuron identifiability
+    phase transition for the tied ReLU autoencoder
+    f_{W,b}(x) = ReLU(W^T W x + b), as posed for unit-norm feature
+    frames W (columns of W are the feature directions, stored here as
+    rows of a function Fin m -> Fin d -> R). One-sparse and binary
+    probing do not identify the frame up to signed orthogonal
+    equivalence even when the relevant neurons are active, whereas
+    two-sparse continuous active probing recovers the bias and the
+    full Gram matrix exactly.
+classification:
+  arxiv: "2609.15289"
+sources:
+  - id: "original-four-theorem-package"
+    type: "original-proof"
+    relationship: "other"
+    title: "Active-Neuron ReLU Superposition Identifiability Phase Transition (four-theorem package)"
+    authors:
+      - "Yassir Essai"
+    year: 2026
+    description: |
+      Original formalization. The compared Lean theorems are exactly:
+      (1) one_sparse_positive_part_blindness: for all d m, unit-column
+      frames W1 W2 and bias b with b i <= 0 for all i, equality of all
+      positive parts max 0 (vecDot (W1 i) (W1 j)) =
+      max 0 (vecDot (W2 i) (W2 j)) implies equality of the two
+      autoencoders on every nonnegative one-sparse input.
+      (2) one_sparse_zero_bias_nonidentifiable: there exist unit-column
+      frames W1 W2 in R^2 with 3 columns, both exactly reproducing
+      every nonnegative one-sparse input at zero bias, that are not
+      signed-orthogonal equivalent.
+      (3) binary_all_sparsity_active_nonidentifiable: there exist
+      unit-column frames W1 W2 in R^2 with 3 columns and a bias b such
+      that every neuron is strictly active on its own one-sparse input
+      under W1, the two autoencoders agree on every binary input in
+      {0,1}^3, and the frames are not signed-orthogonal equivalent.
+      (4) two_sparse_continuous_active_gram_identifiability: for all
+      d m, unit-column frames W1 W2 and biases b1 b2 with every
+      b1 i > -1 and b2 i > -1, equality of the autoencoders on every
+      nonnegative two-sparse input implies b1 = b2 and equality of
+      every Gram entry vecDot (W1 i) (W1 j) = vecDot (W2 i) (W2 j).
+      Scope boundary: noisy or stochastic observations, the
+      l1-penalized dictionary-estimation optimization problem,
+      arbitrary non-unit column norms, and the standard
+      linear-algebra deduction of O(d) (signed orthogonal)
+      equivalence from Gram equality are outside the compared Lean
+      types and are not formalized here.
+  - id: "levine-mais-o3"
+    type: "paper"
+    relationship: "background"
+    title: "Math for AI Safety: An invitation for mathematicians"
+    authors:
+      - "Lionel Levine"
+    contributors:
+      - name: "Lionel Levine"
+        role: "problem-proposer"
+    year: 2026
+    arxiv: "2609.15289"
+    date: "2026-09-14"
+    description: |
+      Open Problem MAIS-O3 (The geometry and identifiability of
+      superposition), stated verbatim in substance: "Suppose
+      activations have the form y = Φx + ξ, where the columns
+      v_1, ..., v_m of Phi are unit feature directions, xi is noise,
+      and the sparse codes x have correlated supports. Estimate the
+      dictionary the way a sparse autoencoder does: minimize
+      reconstruction error plus an l1 penalty on the codes, over
+      dictionaries whose columns have unit norm. Determine, in
+      terms of the coherence mu = max_{i != j} |<v_i, v_j>|, the
+      sparsity, the sample size, and the support correlations, when
+      every minimizer recovers the true directions up to permutation
+      and scaling, and when it instead merges co-occurring
+      directions into one." This repository does not claim to resolve
+      MAIS-O3 as stated: the noise xi, the l1-penalized estimation
+      problem, sample size, support correlations, and coherence
+      thresholds are not part of the compared Lean types. The formal
+      content is the noiseless tied-ReLU phase-transition package
+      listed under the first source.
+  - id: "elhage-et-al-toy-models-of-superposition"
+    type: "paper"
+    relationship: "background"
+    title: "Toy Models of Superposition"
+    authors:
+      - "Nelson Elhage"
+      - "Tristan Hume"
+      - "Catherine Olsson"
+      - "Nicholas Schiefer"
+      - "Tom Henighan"
+      - "Shauna Kravec"
+      - "Zac Hatfield-Dodds"
+      - "Robert Lasenby"
+      - "Dawn Drain"
+      - "Carol Chen"
+      - "Roger Grosse"
+      - "Sam McCandlish"
+      - "Jared Kaplan"
+      - "Dario Amodei"
+      - "Martin Wattenberg"
+      - "Christopher Olah"
+    year: 2022
+    arxiv: "2209.10652"
+    description: |
+      Background for the tied-weight ReLU toy model, in which a
+      sparse feature vector x is compressed by W and decompressed by
+      the transpose, giving f_{W,b}(x) = ReLU(W^T W x + b). The Lean
+      definition reluAutoencoder is the coordinate form of exactly
+      this map: (reluAutoencoder W b x) i =
+      relu((sum_j vecDot (W i) (W j) * x j) + b i).
+automation:
+  methods:
+    - method: "agent"
+      tool_setup: "Lean 4.35.0 (leanprover/lean4:v4.35.0) with Mathlib v4.35.0; independent exact rational verifiers in verifiers/ (C++17 and Python fractions.Fraction), each run with --audit."
+      notes: "Human author and responsible maintainer: Yassir Essai. The formal statements were fixed first as pure data in Challenge.lean and then proved in Solution.lean with no sorry and no native_decide."
+review:
+  status: "agent-reviewed"
+status:
+  sorry_count: 0

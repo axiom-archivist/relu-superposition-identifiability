@@ -1,0 +1,15 @@
+{
+  "challenge_module": "ReluIdentifiability.Challenge",
+  "solution_module": "ReluIdentifiability.Solution",
+  "theorem_names": [
+    "ReluIdentifiability.one_sparse_positive_part_blindness",
+    "ReluIdentifiability.one_sparse_zero_bias_nonidentifiable",
+    "ReluIdentifiability.binary_all_sparsity_active_nonidentifiable",
+    "ReluIdentifiability.two_sparse_continuous_active_gram_identifiability"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

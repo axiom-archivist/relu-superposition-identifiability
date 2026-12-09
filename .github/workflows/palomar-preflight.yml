@@ -70,10 +70,10 @@ jobs:
       - name: Build comparator & lean4export and run real Comparator
         if: steps.cfg.outputs.ready == 'true'
         run: |
-          (cd lake env "$RUNNER_TEMP/comparator" && lake build lean4export comparator)
+          (cd "$RUNNER_TEMP/comparator" && lake build lean4export comparator)
           COMPARATOR_LANDRUN="$RUNNER_TEMP/comparator/scripts/fake-landrun.sh" \
           COMPARATOR_LEAN4EXPORT="$RUNNER_TEMP/comparator/.lake/packages/lean4export/.lake/build/bin/lean4export" \
-            "$RUNNER_TEMP/comparator/.lake/build/bin/comparator" comparator.json
+            lake env "$RUNNER_TEMP/comparator/.lake/build/bin/comparator" comparator.json
 
       - name: Fresh trust=0 replay & dual C++17 verifier check
         if: steps.cfg.outputs.ready == 'true'
@@ -84,6 +84,6 @@ jobs:
             for cpp in verifiers/*.cpp; do
               [ -e "$cpp" ] || continue
               g++ -O3 -std=c++17 -fopenmp -Wall -Wextra -Werror "$cpp" -o /tmp/cpp_v
-              /tmp/cpp_v --audit || true
+              /tmp/cpp_v --audit
             done
           fi

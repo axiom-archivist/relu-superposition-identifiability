@@ -5,3 +5,4 @@
 *.c
 *.trace
 __pycache__/
+verifiers/verify_identifiability
