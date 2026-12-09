@@ -17,7 +17,7 @@ project:
     two-sparse continuous active probing recovers the bias and the
     full Gram matrix exactly.
 classification:
-  arxiv: "2609.15289"
+  arxiv: [cs.LG, cs.AI, math.OC]
 sources:
   - id: "original-four-theorem-package"
     type: "original-proof"
